@@ -1,0 +1,87 @@
+# Project 4: House Price Prediction with Deep Regression Networks
+
+A comprehensive production-grade deep learning regression system predicting fair property market values with PyTorch MLPs, benchmarking continuous regression loss functions under heavy-tailed outlier distributions, comparing activation and optimizer dynamics, quantifying epistemic prediction intervals using a 5-network Deep Ensemble, and serving real-time valuations via an interactive Streamlit web application.
+
+---
+
+## 🎯 Problem Statement & Practical Value
+Real estate buyers, mortgage underwriters, and property marketplaces need unbiased, calibrated valuation models. Neural network regression presents specific challenges:
+- **Loss Function Sensitivity**: Standard Mean Squared Error (MSE) squares residuals, making it vulnerable to luxury transaction spikes and corrupt data points.
+- **Continuous Unbounded Output**: Output layer design without artificial ceilings or non-linear saturation.
+- **Uncertainty Quantification**: Single-point estimates create false confidence. An ensemble of deep neural networks models disagreement to construct 95% prediction intervals.
+
+---
+
+## 🏗️ Architecture & Syllabus Topics Implemented
+1. **Feature Engineering**:
+   - Haversine spatial distances to 5 California economic centers (San Francisco, Los Angeles, San Diego, San Jose, Sacramento).
+   - Domain interactions: `RoomsPerHousehold` and `BedroomsRatio`.
+   - Feature normalization using `StandardScaler` fitted solely on train splits.
+2. **Baselines**:
+   - L2 Regularized Linear Regression (Ridge).
+   - Random Forest Regressor (100 estimators, max depth 16).
+3. **Deep Regression Network (PyTorch MLP)**:
+   - Linear output layer (continuous prediction).
+   - Configurable depth `[128, 64, 32]`, He/Kaiming initialization, Batch Normalization, and Dropout.
+4. **Loss Function Benchmark**:
+   - **MSE** vs **MAE** vs **Huber Loss** ($\delta=1.0$).
+   - Outlier stress testing with 5% synthetic high-leverage outliers.
+5. **Activation Dynamics**:
+   - Convergence speed & test error across **ReLU**, **Leaky ReLU**, and **ELU**.
+6. **Optimizer Dynamics**:
+   - Learning curves across **SGD**, **SGD + Momentum (0.9)**, and **Adam**.
+7. **5-Network Deep Ensemble**:
+   - Combines 5 independently initialized neural networks to compute mean point predictions, epistemic spread ($\sigma_{epistemic}$), and 95% confidence intervals ($\pm 1.96 \sigma_{total}$) with ~89.3% test set coverage.
+8. **Ablation Studies**:
+   - Impact of feature scaling (unscaled vs scaled).
+   - Impact of target log-transformation ($\log(y)$ vs raw dollar scale).
+9. **Permutation Importance**:
+   - Shuffling features on held-out test data to rank feature influence.
+
+---
+
+## 📊 Consolidated Benchmark Results (Held-Out Test Set)
+
+| Model Configuration | $R^2$ | RMSE ($) | MAE ($) | MAPE (%) | Train Time |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Linear Regression (Baseline)** | 0.6663 | $66,123 | $47,811 | 28.47% | 0.05s |
+| **Random Forest (Baseline)** | 0.8218 | $48,323 | $30,986 | 17.52% | 1.80s |
+| **ANN - MSE Loss** | 0.8047 | $50,587 | $33,681 | 18.77% | 38.2s |
+| **ANN - MAE Loss** | 0.7952 | $51,807 | $32,909 | 17.48% | 39.5s |
+| **ANN - Huber Loss** | **0.8080** | **$50,153** | **$32,868** | **18.25%** | 38.8s |
+| **Deep Ensemble (5 Networks)** | **0.8107** | **$49,801** | **$32,703** | **18.34%** | 195s |
+| **Ablation: Unscaled Features** | 0.6951 | $63,205 | $44,413 | 25.11% | 24.1s |
+| **Ablation: Target Log-Transform** | 0.7922 | $52,181 | $33,898 | **17.71%** | 39.1s |
+
+---
+
+## 🔍 Critical Failure Analysis: Where Does the Model Fail?
+1. **Truncation at the $500,000 Ceiling**: The California census dataset artificially capped median house values at $500,001. In the luxury price tier ($> $300k), the model has a large positive mean residual of **+$47,601** (underestimating luxury homes). Symmetric loss functions pull predictions down toward the sample mean because true right-tail outliers are truncated in the training set.
+2. **High Relative Error on Low-Value Properties (< $150k)**: While dollar MAE is lowest on cheap homes ($21,884), the **MAPE is highest at 25.13%**. Because regression losses minimize dollar residuals, low-value properties receive smaller gradient weights than high-value properties.
+3. **Missing Micro-Neighborhood Factors**: Census block groups average ~1,400 residents. Key property attributes like school ratings, waterfront views, lot topography, and renovation conditions are unobserved.
+
+---
+
+## 🚀 Quick Start & How to Run
+
+### 1. Launch the Streamlit Web Application
+Double-click `run_app.bat` or run in your terminal:
+```cmd
+.\run_app.bat
+```
+This automatically activates `.venv` and opens `http://localhost:8501`.
+
+### 2. Retrain Models & Rerun Experiments
+Double-click `c` or run:
+```cmd
+.\train_models.bat
+```
+
+### 3. Open the Comprehensive Jupyter Notebook
+Open [house_price_regression_deep_dive.ipynb](file:///c:/Users/HP/Pictures/New%20foProject%204%20House%20Price%20Prediction%20with%20Deep%20Regression%20NetworksProject%204%20House%20Price%20Prediction%20with%20Deep%20Regression%20Networkslder%20(2)/house_price_regression_deep_dive.ipynb) in VS Code or Jupyter.
+
+---
+
+## 💼 Resume-Ready Bullet Points
+- *Built a deep regression system for California house prices ($R^2 = 0.81$, MAE = $32.7k), benchmarking MSE, MAE, and Huber loss under high-leverage outliers, and evaluating ReLU, LeakyReLU, and ELU activations.*
+- *Implemented a 5-network Deep Ensemble in PyTorch quantifying epistemic uncertainty intervals with 89.3% empirical coverage, delivered as an interactive Streamlit valuation web app with one-click batch launcher.*
